@@ -32,4 +32,6 @@ Trước khi mở cho công chúng ở Việt Nam, hỏi luật sư về Nghị 
 - Báo cáo vi phạm nằm trong bảng `reports`, xem ở trang quản lý Supabase. Chưa có trang quản trị riêng.
 - Mỗi người nhắn tối đa 30 tin một phút và 20 người lạ một ngày.
 - File gửi được: PDF, Word, Excel, PowerPoint, TXT, CSV, tối đa 5 MB. File nén và file chạy được bị từ chối.
+- Trang cá nhân, bài đăng và album: ai đã đăng nhập cũng xem được, trừ khi hai bên chặn nhau. Mỗi người tối đa 300 ảnh và 30 bài một ngày.
+- Tên hiển thị không đổi được sau khi đăng ký.
 - Không mã hóa đầu cuối.

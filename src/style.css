@@ -106,17 +106,62 @@ dialog { width: min(420px, calc(100% - 32px)); padding: 22px; border: 0; border-
 dialog::backdrop { background: rgb(58 13 30 / .5); }
 dialog form, .stack { display: grid; gap: 14px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.profile { display: grid; justify-items: center; gap: 10px; text-align: center; overflow-wrap: anywhere; }
-.profile .avatar { width: 92px; height: 92px; font-size: 40px; }
-.profile p { white-space: pre-line; }
-.profile dl { width: 100%; margin: 6px 0 0; text-align: left; }
-.profile dl div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
-.profile dt { color: var(--muted); }
-.profile dd { margin: 0; }
-dialog h2 { font-size: 26px; overflow-wrap: anywhere; }
-dialog a { justify-self: center; }
+
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+aside header button { display: flex; align-items: center; gap: 8px; }
+aside header .avatar { width: 30px; height: 30px; color: var(--ink); font-size: 14px; }
+.page { height: 100%; overflow-y: auto; background: var(--blush); }
+.page .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--red); color: #fff; }
+.page .top b { flex: 1; font: 700 20px/1.3 var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page .top button:last-child:not(.icon) { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--deep); font-weight: 500; }
+.page main { display: grid; gap: 14px; max-width: 760px; margin: auto; padding-bottom: 40px; }
+.hero { display: grid; justify-items: center; gap: 10px; background: #fff; text-align: center; overflow-wrap: anywhere; }
+.hero > p { max-width: 520px; padding: 0 16px; white-space: pre-line; }
+.hero h1 { padding: 0 16px; font-size: 32px; }
+.cover { position: relative; width: 100%; aspect-ratio: 8 / 3; background: linear-gradient(120deg, #ff9aad, var(--red)); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover .secondary { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; }
+.face { position: relative; margin-top: -76px; }
+.face .avatar { width: 140px; height: 140px; border: 5px solid #fff; font-size: 58px; }
+.face .icon { position: absolute; right: 0; bottom: 0; border: 3px solid #fff; }
+.tabbar { display: flex; width: 100%; margin-top: 6px; border-top: 1px solid var(--line); }
+.tabbar button { flex: 1; min-height: 50px; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 600; }
+.tabbar [aria-pressed=true] { border-color: var(--red); color: var(--red); }
+.card { display: grid; gap: 12px; padding: 16px; background: #fff; }
+.card h2 { font-size: 22px; overflow-wrap: anywhere; }
+.card dl { margin: 0; }
+.card dl div { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; }
+.composer footer { display: flex; justify-content: space-between; gap: 10px; }
+.post header { display: flex; align-items: center; gap: 12px; }
+.post header div { flex: 1; display: grid; }
+.post time { font-size: 13px; color: var(--muted); }
+.post > p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.like { display: flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; padding: 0 12px 0 4px; font-weight: 600; }
+.like svg { width: 28px; color: #fff; stroke: var(--red); stroke-width: 22; overflow: visible; }
+.like[aria-pressed=true] svg { color: var(--red); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.grid.n1 { grid-template-columns: 1fr; } .grid.n1 .thumb { aspect-ratio: 4 / 3; }
+.grid.n2, .grid.n3, .grid.n4 { grid-template-columns: 1fr 1fr; }
+.grid.n3 .thumb:first-child { grid-column: span 2; aspect-ratio: 2; }
+.thumb { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; background: var(--line); overflow: hidden; }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb > .icon { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; background: rgb(58 13 30 / .75); }
+.album { display: grid; overflow-wrap: anywhere; } .album small { color: var(--muted); }
+.bar { display: flex; align-items: center; gap: 8px; } .bar h2 { flex: 1; }
+.new-album { display: flex; gap: 8px; } .new-album .primary { flex: none; }
+.viewer { width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border-radius: 0; background: rgb(30 5 14 / .96); }
+.viewer img { width: 100%; height: 100%; object-fit: contain; }
+.viewer .icon { position: absolute; }
+.viewer .close { top: 14px; right: 14px; } .viewer .prev { left: 14px; top: 50%; } .viewer .next { right: 14px; top: 50%; }
 .toast { position: fixed; z-index: 3; inset: 16px 16px auto; width: fit-content; max-width: 440px; margin: auto; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; }
 
+@media (min-width: 760px) {
+  .card { border-radius: 16px; }
+  .hero { border-radius: 0 0 16px 16px; overflow: hidden; }
+}
 @media (max-width: 759px) {
   .welcome { display: block; overflow-y: auto; }
   .welcome .art { height: 210px; }

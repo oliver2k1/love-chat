@@ -102,6 +102,7 @@ export function Onboard({ onDone }: { onDone: () => Promise<void> }) {
       <form onSubmit={submit}>
         <h1>Bạn là ai?</h1>
         <label>Tên hiển thị<input name="name" autoComplete="nickname" required maxLength={40} pattern=".*\S.*" placeholder="Mọi người sẽ tìm bạn bằng tên này" /></label>
+        <p className="small">Tên không đổi được sau khi đăng ký, bạn viết cho đúng nhé.</p>
         <label>Ngày sinh<input name="birth" type="date" autoComplete="bday" required min="1900-01-01" /></label>
         <p className="small">Ngày sinh chỉ dùng để kiểm tra bạn đủ 18 tuổi, không được lưu lại.</p>
         {error && <p className="error" role="alert">{error}</p>}

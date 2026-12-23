@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Account } from './Account'
 import { ChatView } from './ChatView'
+import { ProfilePage } from './ProfilePage'
 import { db, explain, fileName, when, type Chat, type Message, type Person } from './supabase'
 import { Avatar, Heart } from './ui'
 
@@ -8,7 +8,7 @@ const sent = { heart: 'đã gửi trái tim', image: 'đã gửi ảnh', sticker
 const preview = (c: Chat) =>
   (c.mine ? 'Bạn: ' : '') + (c.kind === 'text' ? c.body : c.kind === 'file' ? `đã gửi ${fileName(c.body)}` : sent[c.kind])
 
-export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => void }) {
+export function Home({ me, onMe }: { me: Person; onMe: (p: Person) => void }) {
   const [chats, setChats] = useState<Chat[]>()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Person[]>()
@@ -17,7 +17,6 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
   const [incoming, setIncoming] = useState<Message>()
   const [refresh, setRefresh] = useState(0)
   const [toast, setToast] = useState('')
-  const [account, setAccount] = useState(false)
 
   const fail = useCallback((e: unknown) => setToast(explain(e)), [])
   const loadChats = useCallback(async () => {
@@ -73,6 +72,17 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
   const peer = chat ?? (picked?.id === openId ? picked : undefined)
   const searching = query.trim().length >= 2
 
+  const toasted = toast && <p className="toast" role="alert">{toast}</p>
+  if (openId.startsWith('u/')) {
+    const id = openId.slice(2)
+    return (
+      <>
+        <ProfilePage key={id} id={id} me={me} onMe={onMe} onBack={() => { location.hash = id === me.id ? '' : id }} onChat={open} onToast={setToast} onError={fail} />
+        {toasted}
+      </>
+    )
+  }
+
   return (
     <div className={peer ? 'home chatting' : 'home'}>
       <aside>
@@ -80,7 +90,7 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
           <div>
             <Heart />
             <h1>Love Chat</h1>
-            <button onClick={() => setAccount(true)}>Cá nhân</button>
+            <button onClick={() => { location.hash = `u/${me.id}` }}><Avatar {...me} />Cá nhân</button>
           </div>
           <input type="search" aria-label="Tìm người theo tên" placeholder="Tìm người theo tên" value={query} onChange={(e) => setQuery(e.target.value)} />
         </header>
@@ -92,7 +102,7 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
             ))
             : chats?.map((c) => (
               <button key={c.id} className="row" aria-current={c.id === openId || undefined} onClick={() => open(c)}>
-                <Avatar id={c.id} name={c.name} />
+                <Avatar id={c.id} name={c.name} avatar={c.avatar} />
                 <span><b>{c.name}</b><small>{preview(c)}</small></span>
                 <span className="meta"><time>{when(c.created_at)}</time>{c.unread > 0 && <em aria-label={`${c.unread} tin chưa đọc`}>{c.unread > 99 ? '99+' : c.unread}</em>}</span>
               </button>
@@ -111,8 +121,7 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
           <p>Tìm một người theo tên ở cột bên trái, rồi nhắn cho họ.</p>
         </section>
       )}
-      {account && <Account me={me} onRename={onRename} onClose={() => setAccount(false)} />}
-      {toast && <p className="toast" role="alert">{toast}</p>}
+      {toasted}
     </div>
   )
 }

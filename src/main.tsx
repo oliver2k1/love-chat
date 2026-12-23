@@ -24,7 +24,7 @@ function App() {
   const loadMe = useCallback(async () => {
     if (!uid) return
     setFailed(false)
-    const { data, error } = await db.from('profiles').select('id, name').eq('id', uid).maybeSingle()
+    const { data, error } = await db.from('profiles').select('id, name, avatar').eq('id', uid).maybeSingle()
     if (error) setFailed(true)
     else setMe(data)
   }, [uid])
@@ -39,7 +39,7 @@ function App() {
   if (failed) return <p className="center">Không tải được Love Chat. <button className="link" onClick={loadMe}>Thử lại</button></p>
   if (me === null) return <Onboard onDone={loadMe} />
   if (!me || me.id !== uid) return <p className="center" role="status">Đang mở Love Chat</p>
-  return <Home key={me.id} me={me} onRename={setMe} />
+  return <Home key={me.id} me={me} onMe={setMe} />
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
