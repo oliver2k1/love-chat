@@ -82,6 +82,19 @@ test('nhãn dán chỉ nhận mã hợp lệ, và không còn tin gọi', async 
   denied(await send(a, b, '5', { kind: 'call' }), /check constraint/)
 })
 
+test('trang cá nhân: chỉ tự sửa của mình, người khác xem được', async () => {
+  const set = (x, values, id = x.id) => x.db.from('profiles').update(values).eq('id', id).select()
+  const view = async (x, y) => (await x.db.rpc('get_profile', { peer: y.id })).data
+  ok(await set(a, { bio: 'Thích cà phê', gender: 'nam', birth_year: 1995 }))
+  assert.equal((await view(c, a))[0].bio, 'Thích cà phê')
+  assert.equal((await set(c, { bio: 'sửa trộm' }, a.id)).data.length, 0)
+  assert.equal((await view(a, a))[0].bio, 'Thích cà phê')
+  denied(await set(a, { birth_year: new Date().getFullYear() - 17 }), /check constraint/)
+  denied(await set(a, { gender: 'x' }), /check constraint/)
+  const anon = createClient(url, key, { auth: { persistSession: false } })
+  denied(await anon.rpc('get_profile', { peer: a.id }), /permission denied/)
+})
+
 test('chặn thì cả hai bên không nhắn, không tìm thấy nhau', async () => {
   ok(await b.db.from('blocks').insert({ blocker: b.id, blocked: a.id }))
   denied(await send(a, b), rls)
@@ -89,6 +102,7 @@ test('chặn thì cả hai bên không nhắn, không tìm thấy nhau', async (
   assert.ok((await a.db.storage.from('photos').upload(`${a.id}/${b.id}/z.jpg`, jpg)).error)
   assert.equal((await a.db.rpc('search_people', { q: 'bình' })).data.some((p) => p.id === b.id), false)
   assert.equal((await a.db.from('blocks').select()).data.length, 0)
+  assert.equal((await a.db.rpc('get_profile', { peer: b.id })).data.length, 0)
 })
 
 test('nhắn quá nhanh bị dừng', async () => {
