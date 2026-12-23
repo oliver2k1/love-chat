@@ -62,19 +62,30 @@ test('ảnh chỉ hai người trong cuộc xem được', async () => {
   denied(await send(c, a, path, { kind: 'image' }), /check constraint/)
 })
 
-test('chỉ gọi được người đã nhắn cho mình, và chỉ người nhận thấy tín hiệu', async () => {
-  const call = (x, y) => x.db.from('call_signals').insert({ sender: x.id, recipient: y.id, call_id: crypto.randomUUID(), kind: 'offer', sdp: 'v=0' })
-  denied(await call(a, b), /call_needs_reply/)
-  ok(await call(b, a))
-  assert.equal((await a.db.from('call_signals').select()).data.length, 1)
-  assert.equal((await c.db.from('call_signals').select()).data.length, 0)
+test('file chỉ hai người trong cuộc tải được, và chỉ nhận loại tài liệu cho phép', async () => {
+  const id = crypto.randomUUID()
+  const path = `${a.id}/${b.id}/${id}.pdf`
+  const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
+  const file = (body, from = a) => send(from, b, body, { kind: 'file' })
+  ok(await a.db.storage.from('photos').upload(path, pdf))
+  ok(await file(`${path}/Báo cáo tháng 12.pdf`))
+  ok(await b.db.storage.from('photos').download(path))
+  assert.ok((await c.db.storage.from('photos').download(path)).error)
+  assert.ok((await a.db.storage.from('photos').upload(`${a.id}/${b.id}/x.html`, new Blob(['<p>'], { type: 'text/html' }))).error)
+  for (const bad of [`${path}/virus.exe`, `${path}/`, `${a.id}/${b.id}/${id}.exe/a.exe`, `${path}/a/b.pdf`]) denied(await file(bad), /check constraint/)
+  denied(await file(`${path}/a.pdf`, c), /check constraint/)
 })
 
-test('chặn thì cả hai bên không nhắn, không gọi, không tìm thấy nhau', async () => {
+test('nhãn dán chỉ nhận mã hợp lệ, và không còn tin gọi', async () => {
+  ok(await send(a, b, 'yeu', { kind: 'sticker' }))
+  denied(await send(a, b, '<b>', { kind: 'sticker' }), /check constraint/)
+  denied(await send(a, b, '5', { kind: 'call' }), /check constraint/)
+})
+
+test('chặn thì cả hai bên không nhắn, không tìm thấy nhau', async () => {
   ok(await b.db.from('blocks').insert({ blocker: b.id, blocked: a.id }))
   denied(await send(a, b), rls)
   denied(await send(b, a), rls)
-  denied(await b.db.from('call_signals').insert({ sender: b.id, recipient: a.id, call_id: crypto.randomUUID(), kind: 'offer' }), rls)
   assert.ok((await a.db.storage.from('photos').upload(`${a.id}/${b.id}/z.jpg`, jpg)).error)
   assert.equal((await a.db.rpc('search_people', { q: 'bình' })).data.some((p) => p.id === b.id), false)
   assert.equal((await a.db.from('blocks').select()).data.length, 0)

@@ -20,18 +20,12 @@ export function PlainHeart({ label }: { label?: string }) {
   )
 }
 
-const phone =
-  'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z'
 const icons = {
-  phone: <path d={phone} fill="currentColor" stroke="none" />,
-  hangup: <path d={phone} fill="currentColor" stroke="none" transform="rotate(135 12 12)" />,
   back: <path d="m15 5-7 7 7 7" />,
-  close: <path d="M6 6l12 12M18 6 6 18" />,
   send: <path d="M12 20V5M5 12l7-7 7 7" />,
   more: <path d="M12 5v.01M12 12v.01M12 19v.01" strokeWidth="4" />,
-  image: <><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="m4 18 5-4 3 2 4-4 5 5" /></>,
-  mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" /></>,
-  micOff: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M4 4l16 16" /></>,
+  clip: <path d="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L14.500 7.300" />,
+  sticker: <><path d="M20 13V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h6l7-7h-4a3 3 0 0 0-3 3v4" /><path d="M9 9v.01M15 9v.01" /></>,
 }
 
 export function Icon({ name, size = 24 }: { name: keyof typeof icons; size?: number }) {

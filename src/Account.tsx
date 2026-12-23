@@ -55,7 +55,7 @@ export function Account({ me, onRename, onClose }: { me: Person; onRename: (p: P
         <h2 id="account-title">Tài khoản</h2>
         {confirming ? (
           <>
-            <p>Tài khoản, ảnh bạn đã gửi và toàn bộ tin nhắn của bạn sẽ bị xóa vĩnh viễn. Không lấy lại được.</p>
+            <p>Tài khoản, ảnh và file bạn đã gửi cùng toàn bộ tin nhắn của bạn sẽ bị xóa vĩnh viễn. Không lấy lại được.</p>
             {error && <p className="error" role="alert">{error}</p>}
             <button type="button" className="primary" disabled={busy} onClick={remove}>Xóa vĩnh viễn</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => setConfirming(false)}>Giữ tài khoản</button>

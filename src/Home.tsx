@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Account } from './Account'
-import { useCall, type Signal } from './call'
-import { CallScreen } from './CallScreen'
 import { ChatView } from './ChatView'
-import { clock, db, explain, when, type Chat, type Message, type Person } from './supabase'
+import { db, explain, fileName, when, type Chat, type Message, type Person } from './supabase'
 import { Avatar, Heart } from './ui'
 
-const preview = (c: Chat) => {
-  if (c.kind === 'call') return c.body === '0' ? 'Cuộc gọi nhỡ' : `Cuộc gọi thoại ${clock(+c.body)}`
-  return (c.mine ? 'Bạn: ' : '') + (c.kind === 'heart' ? 'đã gửi trái tim' : c.kind === 'image' ? 'đã gửi ảnh' : c.body)
-}
+const sent = { heart: 'đã gửi trái tim', image: 'đã gửi ảnh', sticker: 'đã gửi nhãn dán' }
+const preview = (c: Chat) =>
+  (c.mine ? 'Bạn: ' : '') + (c.kind === 'text' ? c.body : c.kind === 'file' ? `đã gửi ${fileName(c.body)}` : sent[c.kind])
 
 export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => void }) {
   const [chats, setChats] = useState<Chat[]>()
@@ -27,22 +24,12 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
     const { data, error } = await db.rpc('my_chats')
     if (error) return fail(error)
     setChats(data)
-    return data as Chat[]
   }, [fail])
-
-  const calling = useCall(me, fail, async (peer, seconds) => {
-    const { error } = await db.from('messages').insert({ sender: me.id, recipient: peer.id, kind: 'call', body: String(seconds) })
-    if (error) fail(error)
-  })
-  const receive = useRef(calling.receive)
-  receive.current = calling.receive
 
   useEffect(() => {
     const catchUp = () => { loadChats(); setRefresh((n) => n + 1) }
     const channel = db.channel('inbox')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => { setIncoming(m as Message); loadChats() })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'call_signals' }, ({ new: s }) =>
-        receive.current(s as Signal, async (id) => (await loadChats())?.find((c) => c.id === id && !c.blocked)))
       // Mỗi lần nối lại thì tải lại, để không sót tin lúc mất mạng.
       .subscribe((state) => state === 'SUBSCRIBED' && catchUp())
     const onVisible = () => document.visibilityState === 'visible' && catchUp()
@@ -77,10 +64,9 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
   }, [toast])
 
   const unread = chats?.reduce((n, c) => n + c.unread, 0) ?? 0
-  const ringing = calling.call?.phase === 'in' ? calling.call.peer.name : ''
   useEffect(() => {
-    document.title = ringing ? `${ringing} đang gọi` : unread ? `(${unread}) Love Chat` : 'Love Chat'
-  }, [unread, ringing])
+    document.title = unread ? `(${unread}) Love Chat` : 'Love Chat'
+  }, [unread])
 
   const open = (p: Person) => { setPicked(p); setQuery(''); location.hash = p.id }
   const chat = chats?.find((c) => c.id === openId)
@@ -117,17 +103,15 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
       </aside>
       {peer ? (
         <ChatView key={peer.id} me={me} peer={peer} blocked={chat?.blocked ?? false} incoming={incoming} refresh={refresh}
-          onBack={() => { location.hash = '' }} onCall={() => calling.start({ id: peer.id, name: peer.name })} onChanged={loadChats} onToast={setToast} onError={fail} />
+          onBack={() => { location.hash = '' }} onChanged={loadChats} onToast={setToast} onError={fail} />
       ) : (
         <section className="empty">
           <Heart />
           <h2>Chào {me.name}</h2>
-          <p>Tìm một người theo tên ở cột bên trái, rồi nhắn hoặc gọi cho họ.</p>
+          <p>Tìm một người theo tên ở cột bên trái, rồi nhắn cho họ.</p>
         </section>
       )}
       {account && <Account me={me} onRename={onRename} onClose={() => setAccount(false)} />}
-      {calling.call && <CallScreen call={calling.call} myName={me.name} onAnswer={calling.answer} onMute={calling.mute} onHangUp={calling.hangUp} />}
-      <audio ref={calling.audio} autoPlay />
       {toast && <p className="toast" role="alert">{toast}</p>}
     </div>
   )
