@@ -1,0 +1,17 @@
+{
+  "name": "Love Chat",
+  "short_name": "Love Chat",
+  "description": "Nhắn tin, kết bạn và chia sẻ ảnh, dành cho người từ 18 tuổi.",
+  "lang": "vi",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#c81e4a",
+  "theme_color": "#c81e4a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -10,6 +10,11 @@ export type Message = { id: number; sender: string; recipient: string; kind: Kin
 /** Tên gốc của file, là phần cuối trong nội dung tin. */
 export const fileName = (body: string) => body.split('/').at(-1)!
 export type Chat = Person & { blocked: boolean; unread: number; last_id: number; kind: Kind; body: string; mine: boolean; created_at: string }
+/** post có giá trị khi thông báo nói về một bài đăng. */
+export type Notice = {
+  id: number; kind: 'friend_request' | 'friend_accept' | 'like' | 'comment' | 'reply'; post: number | null; excerpt: string
+  created_at: string; unread: boolean; actor: string; name: string; avatar: string
+}
 
 const known: [string, string][] = [
   ['too_young', 'Love Chat chỉ dành cho người từ 18 tuổi.'],
@@ -17,6 +22,7 @@ const known: [string, string][] = [
   ['too_many_strangers', 'Hôm nay bạn đã nhắn cho 20 người mới. Mai nhắn tiếp nhé.'],
   ['too_many_posts', 'Hôm nay bạn đã đăng 30 bài. Mai đăng tiếp nhé.'],
   ['too_many_requests', 'Hôm nay bạn đã gửi 30 lời mời kết bạn. Mai gửi tiếp nhé.'],
+  ['comment_gone', 'Bình luận bạn đang trả lời không còn nữa.'],
   ['friendships_pair', 'Hai bạn đã có lời mời kết bạn rồi.'],
   ['InvalidStateError', 'Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG nhé.'],
   ['row-level security', 'Không thực hiện được. Có thể một bên đã chặn, hoặc bạn đã có đủ 300 ảnh.'],
