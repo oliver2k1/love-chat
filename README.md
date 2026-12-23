@@ -34,5 +34,8 @@ Trước khi mở cho công chúng ở Việt Nam, hỏi luật sư về Nghị 
 - File gửi được: PDF, Word, Excel, PowerPoint, TXT, CSV, tối đa 5 MB. File nén và file chạy được bị từ chối.
 - Trang cá nhân, bài đăng và album: ai đã đăng nhập cũng xem được, trừ khi hai bên chặn nhau. Mỗi người tối đa 300 ảnh và 30 bài một ngày.
 - Kết bạn: feed gồm bài của mình và bạn bè. Kết bạn không đổi quyền xem bài hay nhắn tin. Chặn thì tự hủy kết bạn. Mỗi người gửi tối đa 30 lời mời một ngày.
+- Bình luận: ai xem được bài thì bình luận được, tối đa 20 bình luận một phút. Người viết và chủ bài xóa được. Xóa bình luận gốc thì xóa luôn các câu trả lời.
+- Thông báo chỉ hiện khi đang mở web. Chưa có báo đẩy khi đã đóng web.
+- Cài lên màn hình chính: khai báo ở `public/manifest.webmanifest`. Vẫn cần mạng để dùng.
 - Tên hiển thị không đổi được sau khi đăng ký.
 - Không mã hóa đầu cuối.

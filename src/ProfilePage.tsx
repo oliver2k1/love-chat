@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Account } from './Account'
+import { Comments } from './Comments'
 import { removePhotos, uploadPhoto, usePhoto } from './media'
 import { FriendButtons } from './Friends'
+import { Report } from './Report'
 import { db, type Friend, type Person } from './supabase'
 import { Avatar, Icon, PlainHeart } from './ui'
 
 type Profile = Person & { bio: string; gender: string; birth_year: number | null; city: string; job: string; hobbies: string; cover: string }
-type Post = { id: number; body: string; photos: string[]; created_at: string; likes: number; liked: boolean }
+type Post = { id: number; body: string; photos: string[]; created_at: string; likes: number; liked: boolean; comments: number }
 type FeedPost = Post & { author: string; name: string; avatar: string }
 export type Photos = { photos: string[]; at: number; name: string }
 type Album = { id: number; name: string; album_photos: { id: number; path: string }[] }
@@ -109,9 +111,10 @@ function Composer({ me, onPosted, onToast, onError }: { me: Person; onPosted: ()
   )
 }
 
-function PostCard({ post, owner, me, mine, onView, onChanged, onToast, onError }: { post: Post; owner: Person; me: Person; onChanged: () => void } & Shared) {
+function PostCard({ post, owner, me, mine, expanded, onView, onChanged, onToast, onError }: { post: Post; owner: Person; me: Person; expanded: boolean; onChanged: () => void } & Shared) {
   const [like, setLike] = useState({ on: post.liked, n: post.likes })
-  const report = useRef<HTMLDialogElement>(null)
+  const [count, setCount] = useState(post.comments)
+  const [open, setOpen] = useState(expanded)
 
   async function toggle() {
     const was = like
@@ -130,21 +133,14 @@ function PostCard({ post, owner, me, mine, onView, onChanged, onToast, onError }
     onChanged()
   }
 
-  async function send(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const reason = new FormData(e.currentTarget).get('reason')
-    const { error } = await db.from('reports').insert({ reporter: me.id, reported: owner.id, post: post.id, reason })
-    if (error) return onError(error)
-    report.current?.close()
-    onToast('Đã gửi báo cáo. Cảm ơn bạn.')
-  }
-
   return (
     <article className="card post">
       <header>
         <Avatar {...owner} />
         <div><a href={`#u/${owner.id}`}><b>{owner.name}</b></a><time dateTime={post.created_at}>{longDate(post.created_at)}</time></div>
-        {mine ? <button className="link" onClick={remove}>Xóa</button> : <button className="link" onClick={() => report.current?.showModal()}>Báo cáo</button>}
+        {mine ? <button className="link" onClick={remove}>Xóa</button> : (
+          <Report title="Báo cáo bài đăng" target={{ reporter: me.id, reported: owner.id, post: post.id }} onToast={onToast} onError={onError}>Bài này có vấn đề gì?</Report>
+        )}
       </header>
       {post.body && <p>{post.body}</p>}
       {post.photos.length > 0 && (
@@ -152,21 +148,17 @@ function PostCard({ post, owner, me, mine, onView, onChanged, onToast, onError }
           {post.photos.map((path, i) => <Thumb key={path} path={path} label={`Xem ảnh ${i + 1} của bài đăng`} onClick={() => onView(post.photos, i, owner.name)} />)}
         </div>
       )}
-      <button className="like" aria-pressed={like.on} aria-label={`Thả tim, ${like.n} lượt`} onClick={toggle}><PlainHeart />{like.n > 0 && like.n}</button>
-      <dialog ref={report} aria-label="Báo cáo bài đăng">
-        <form onSubmit={send}>
-          <h2>Báo cáo bài đăng</h2>
-          <label>Bài này có vấn đề gì?<textarea name="reason" required maxLength={1000} rows={4} /></label>
-          <button className="primary">Gửi báo cáo</button>
-          <button type="button" className="secondary" onClick={() => report.current?.close()}>Hủy</button>
-        </form>
-      </dialog>
+      <div className="react">
+        <button className="like" aria-pressed={like.on} aria-label={`Thả tim, ${like.n} lượt`} onClick={toggle}><PlainHeart />{like.n > 0 && like.n}</button>
+        <button className="like" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="chat" />{count > 0 ? `${count} bình luận` : 'Bình luận'}</button>
+      </div>
+      {open && <Comments post={post.id} me={me} mine={mine} onCount={(step) => setCount((n) => n + step)} onToast={onToast} onError={onError} />}
     </article>
   )
 }
 
-/** Bài của một người, hoặc bảng feed khi không có owner. */
-export function Posts({ owner, me, ...shared }: { owner?: Person; me: Person } & Shared) {
+/** Bài của một người, hoặc bảng feed khi không có owner, hoặc một bài khi có only. */
+export function Posts({ owner, only, me, ...shared }: { owner?: Person; only?: number; me: Person } & Shared) {
   const { mine, onError } = shared
   const ownerId = owner?.id
   const [posts, setPosts] = useState<(Post | FeedPost)[]>()
@@ -174,20 +166,21 @@ export function Posts({ owner, me, ...shared }: { owner?: Person; me: Person } &
   const load = useCallback(async (before?: number) => {
     const { data, error } = ownerId
       ? await db.rpc('get_posts', { peer: ownerId, before: before ?? null })
-      : await db.rpc('get_feed', { before: before ?? null })
+      : await db.rpc('get_feed', { before: before ?? null, only_post: only ?? null })
     if (error) return onError(error)
     setMore(data.length === PAGE)
     setPosts((old) => (before ? [...(old ?? []), ...data] : data))
-  }, [ownerId, onError])
+  }, [ownerId, only, onError])
   useEffect(() => { load() }, [load])
   return (
     <>
       {mine && <Composer me={me} onPosted={load} onToast={shared.onToast} onError={onError} />}
       {posts?.map((p) => {
         const author = 'author' in p ? { id: p.author, name: p.name, avatar: p.avatar } : owner!
-        return <PostCard key={p.id} post={p} owner={author} me={me} {...shared} mine={author.id === me.id} onChanged={() => setPosts(posts.filter((x) => x.id !== p.id))} />
+        return <PostCard key={p.id} post={p} owner={author} me={me} {...shared} mine={author.id === me.id} expanded={!!only} onChanged={() => setPosts(posts.filter((x) => x.id !== p.id))} />
       })}
-      {!owner && posts?.length === 0 && <p className="card small"><span>Chưa có bài nào. <a href="#ban-be">Tìm và kết bạn</a> để thấy bài của họ ở đây.</span></p>}
+      {only && posts?.length === 0 && <p className="card small">Bài này đã bị xóa hoặc bạn không xem được.</p>}
+      {!owner && !only && posts?.length === 0 && <p className="card small"><span>Chưa có bài nào. <a href="#ban-be">Tìm và kết bạn</a> để thấy bài của họ ở đây.</span></p>}
       {owner && posts?.length === 0 && <p className="card small">{mine ? 'Bạn chưa có bài đăng nào. Viết bài đầu tiên ở trên nhé.' : `${owner.name} chưa có bài đăng nào.`}</p>}
       {more && <button className="secondary" onClick={() => load(posts!.at(-1)!.id)}>Xem bài cũ hơn</button>}
     </>

@@ -169,6 +169,96 @@ test('kết bạn: chỉ người nhận đồng ý được, người thứ ba 
   denied(await invite(x, y), rls)
 })
 
+const comment = (x, post, body, parent) => x.db.from('comments').insert({ post, body, ...(parent && { parent }) })
+const comments = async (x, post) => (await x.db.rpc('get_comments', { post })).data
+const notices = async (x) => (await x.db.rpc('my_notifications')).data.map((n) => `${n.kind} ${n.name}`)
+const newPost = async (x) => {
+  ok(await x.db.from('posts').insert({ author: x.id, body: 'bài' }))
+  return (await x.db.rpc('get_posts', { peer: x.id })).data[0].id
+}
+
+test('bình luận: trả lời đúng chỗ, không giả mạo, chỉ người viết và chủ bài xóa được', async () => {
+  const [x, y, z] = await Promise.all([user('Chủ'), user('Yến'), user('Zung')])
+  const [post, other] = [await newPost(x), await newPost(x)]
+  ok(await comment(y, post, 'gốc'))
+  const [root] = await comments(x, post)
+  ok(await comment(z, post, 'trả lời', root.id))
+  const reply = (await comments(x, post))[1]
+  ok(await comment(y, post, 'trả lời câu trả lời', reply.id))
+  assert.deepEqual((await comments(z, post)).map((c) => [c.parent, c.reply_name]), [[null, null], [root.id, 'Yến'], [root.id, 'Zung']])
+  assert.equal((await z.db.rpc('get_posts', { peer: x.id })).data.find((p) => p.id === post).comments, 3)
+  assert.equal((await z.db.rpc('get_feed', { only_post: post })).data[0].comments, 3)
+  denied(await comment(z, other, 'sai bài', root.id), /comment_gone/)
+  denied(await comment(z, post, '  '), /check constraint/)
+  denied(await comment(z, post, 'x'.repeat(1001)), /check constraint/)
+  denied(await z.db.from('comments').insert({ post, body: 'giả', author: y.id }), /permission denied/)
+  denied(await z.db.from('comments').update({ body: 'sửa' }).eq('id', root.id), /permission denied/)
+  const remove = async (who, id) => (await who.db.from('comments').delete().eq('id', id).select()).data.length
+  assert.equal(await remove(z, root.id), 0)
+  assert.equal(await remove(z, reply.id), 1)
+  assert.equal(await remove(x, root.id), 1)
+  assert.deepEqual(await comments(x, post), [])
+  ok(await comment(y, post, 'lần nữa'))
+  ok(await z.db.from('reports').insert({ reporter: z.id, reported: y.id, post, comment: (await comments(z, post))[0].id, reason: 'thử' }))
+  const anon = createClient(url, key, { auth: { persistSession: false } })
+  denied(await anon.rpc('get_comments', { post }), /permission denied/)
+  denied(await anon.from('comments').select(), /permission denied/)
+})
+
+test('thông báo: đúng người, một lần, đánh dấu đã đọc, người khác không thấy', async () => {
+  const [x, y, z] = await Promise.all([user('Xuân'), user('Yên'), user('Zin')])
+  const post = await newPost(x)
+  const like = () => y.db.from('post_likes').insert({ post })
+  const unlike = () => y.db.from('post_likes').delete().eq('post', post)
+  ok(await like())
+  ok(await unlike())
+  assert.deepEqual(await notices(x), [])
+  ok(await like())
+  assert.deepEqual(await notices(x), ['like Yên'])
+  ok(await x.db.from('post_likes').insert({ post }))
+  ok(await comment(x, post, 'tự bình luận'))
+  const [root] = await comments(x, post)
+  ok(await comment(y, post, 'trả lời chủ bài', root.id))
+  const reply = (await comments(x, post))[1]
+  ok(await comment(z, post, 'trả lời Yên', reply.id))
+  assert.deepEqual(await notices(x), ['comment Zin', 'reply Yên', 'like Yên'])
+  assert.deepEqual(await notices(y), ['reply Zin'])
+  ok(await invite(x, y))
+  assert.deepEqual(await notices(y), ['friend_request Xuân', 'reply Zin'])
+  ok(await y.db.from('friendships').update({ accepted: true }).eq('requester', x.id))
+  assert.equal((await notices(x))[0], 'friend_accept Yên')
+  const list = (await x.db.rpc('my_notifications')).data
+  ok(await y.db.rpc('mark_notifications_read', { upto: list[0].id }))
+  assert.ok((await x.db.rpc('my_notifications')).data.every((n) => n.unread))
+  ok(await x.db.rpc('mark_notifications_read', { upto: list[1].id }))
+  assert.deepEqual((await x.db.rpc('my_notifications')).data.map((n) => n.unread), [true, false, false, false])
+  assert.equal((await z.db.from('notifications').select()).data.length, 0)
+  denied(await z.db.from('notifications').insert({ person: x.id, actor: z.id, kind: 'like' }), /permission denied/)
+})
+
+test('chặn thì bình luận và thông báo của nhau biến mất', async () => {
+  const [x, y, z] = await Promise.all([user('Ẩn'), user('Bị Chặn'), user('Khách')])
+  const post = await newPost(x)
+  ok(await comment(y, post, 'phiền'))
+  const [root] = await comments(x, post)
+  ok(await comment(z, post, 'trả lời', root.id))
+  ok(await x.db.from('blocks').insert({ blocker: x.id, blocked: y.id }))
+  // Người thứ ba cũng không còn thấy, để chủ bài dọn được bài của mình bằng cách chặn.
+  for (const who of [x, y, z]) assert.deepEqual(await comments(who, post), [])
+  assert.deepEqual(await notices(x), [])
+  denied(await comment(y, post, 'nữa'), rls)
+  denied(await comment(z, post, 'nữa', root.id), /comment_gone/)
+  assert.deepEqual((await y.db.rpc('get_feed', { only_post: post })).data, [])
+})
+
+test('bình luận quá nhanh bị dừng', async () => {
+  const x = await user('Nhanh Tay')
+  const post = await newPost(x)
+  for (let i = 0; i < 20; i++) ok(await comment(x, post, `${i}`))
+  denied(await comment(x, post, 'nữa'), /too_fast/)
+  assert.equal((await comments(x, post)).length, 20)
+})
+
 test('từ chối rồi gửi lại được, tối đa 30 lời mời một ngày', async () => {
   const [x, ...people] = await Promise.all(Array.from({ length: 32 }, () => user('Mời')))
   ok(await invite(x, people[0]))

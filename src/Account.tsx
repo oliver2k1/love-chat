@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Install } from './Install'
 import { db, explain, type Person } from './supabase'
 
 async function deletePhotos(uid: string) {
@@ -51,7 +52,7 @@ export function Account({ me, onClose }: { me: Person; onClose: () => void }) {
         {confirming ? (
           <>
             <h2>Xóa tài khoản</h2>
-            <p>Tài khoản, bài đăng, ảnh, file và toàn bộ tin nhắn của bạn sẽ bị xóa vĩnh viễn. Không lấy lại được.</p>
+            <p>Tài khoản, bài đăng, bình luận, ảnh, file và toàn bộ tin nhắn của bạn sẽ bị xóa vĩnh viễn. Không lấy lại được.</p>
             {error && <p className="error" role="alert">{error}</p>}
             <button className="primary" disabled={busy} onClick={remove}>Xóa vĩnh viễn</button>
             <button className="secondary" disabled={busy} onClick={() => setConfirming(false)}>Giữ tài khoản</button>
@@ -59,6 +60,7 @@ export function Account({ me, onClose }: { me: Person; onClose: () => void }) {
         ) : (
           <>
             <h2>Cài đặt</h2>
+            <Install />
             <button className="secondary" onClick={() => { location.hash = ''; db.auth.signOut({ scope: 'local' }) }}>Đăng xuất</button>
             <button className="link" onClick={() => setConfirming(true)}>Xóa tài khoản</button>
             <a href="/quyen-rieng-tu.html">Chính sách quyền riêng tư</a>
