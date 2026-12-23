@@ -20,8 +20,8 @@ npm run build
 1. Tạo dự án Supabase, rồi chạy `npx supabase link` và `npx supabase db push` để tạo bảng và quyền đọc.
 2. Trong Supabase, mục Authentication: đặt Site URL là địa chỉ web, và mật khẩu tối thiểu 8 ký tự.
 3. Cài dịch vụ gửi thư riêng (SMTP) trong Authentication. Thư có sẵn của Supabase không gửi được cho người ngoài nhóm quản trị, nên thiếu bước này thì người lạ không xác nhận được email và không lấy lại được mật khẩu.
-4. Tạo TURN key trong Cloudflare Realtime (trạm chuyển tiếp cuộc gọi), rồi chạy:
-   `npx supabase secrets set TURN_KEY_ID=... TURN_KEY_API_TOKEN=...` và `npx supabase functions deploy turn`.
+4. Tạo tài khoản Metered và một TURN credential (trạm chuyển tiếp cuộc gọi; gói miễn phí 500 MB/tháng, không cần thẻ), rồi chạy:
+   `npx supabase secrets set METERED_APP=... METERED_API_KEY=...` và `npx supabase functions deploy turn`. `METERED_APP` là phần đứng trước `.metered.live`.
    Thiếu bước này, cuộc gọi vẫn chạy nhưng sẽ hỏng ở một số mạng, nhất là 4G.
 5. Đưa repo lên Vercel, điền các biến trong `.env.example`.
 6. Điền email liên hệ vào `public/quyen-rieng-tu.html`, chỗ `[EMAIL LIÊN HỆ]`.

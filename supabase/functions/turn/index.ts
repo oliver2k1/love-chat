@@ -1,4 +1,4 @@
-// Cấp quyền tạm thời dùng trạm chuyển tiếp cuộc gọi (Cloudflare TURN).
+// Trả thông tin đăng nhập trạm chuyển tiếp cuộc gọi (Metered TURN).
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -13,13 +13,9 @@ Deno.serve(async (req) => {
   })
   if (!user.ok) return new Response(JSON.stringify({ error: 'not_signed_in' }), { status: 401, headers })
   const res = await fetch(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${Deno.env.get('TURN_KEY_ID')}/credentials/generate-ice-servers`,
-    {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${Deno.env.get('TURN_KEY_API_TOKEN')}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ttl: 7200 }),
-    },
-  )
-  if (!res.ok) return new Response(JSON.stringify({ error: 'turn_unavailable' }), { status: 502, headers })
-  return new Response(await res.text(), { headers })
+    `https://${Deno.env.get('METERED_APP')}.metered.live/api/v1/turn/credentials?apiKey=${Deno.env.get('METERED_API_KEY')}`,
+  ).catch(() => null)
+  if (!res?.ok) return new Response(JSON.stringify({ error: 'turn_unavailable' }), { status: 502, headers })
+  // shortcut: mật khẩu trạm không tự hết hạn, đổi sang loại có hạn khi mở cho nhiều người dùng.
+  return new Response(JSON.stringify({ iceServers: await res.json() }), { headers })
 })
