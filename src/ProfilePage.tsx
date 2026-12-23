@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Account } from './Account'
 import { removePhotos, uploadPhoto, usePhoto } from './media'
-import { db, type Person } from './supabase'
+import { FriendButtons } from './Friends'
+import { db, type Friend, type Person } from './supabase'
 import { Avatar, Icon, PlainHeart } from './ui'
 
 type Profile = Person & { bio: string; gender: string; birth_year: number | null; city: string; job: string; hobbies: string; cover: string }
 type Post = { id: number; body: string; photos: string[]; created_at: string; likes: number; liked: boolean }
+type FeedPost = Post & { author: string; name: string; avatar: string }
+export type Photos = { photos: string[]; at: number; name: string }
 type Album = { id: number; name: string; album_photos: { id: number; path: string }[] }
-type Shared = { mine: boolean; onView: (photos: string[], at: number) => void; onToast: (text: string) => void; onError: (e: unknown) => void }
+type Shared = { mine: boolean; onView: (photos: string[], at: number, name: string) => void; onToast: (text: string) => void; onError: (e: unknown) => void }
 type Notify = Omit<Shared, 'mine' | 'onView'>
 
 const PAGE = 10
@@ -32,7 +35,7 @@ function Thumb({ path, label, onClick }: { path: string; label: string; onClick:
   return <button className="thumb" aria-label={label} onClick={onClick}>{url && <img src={url} alt="" width="300" height="300" loading="lazy" />}</button>
 }
 
-function Viewer({ photos, start, name, onClose }: { photos: string[]; start: number; name: string; onClose: () => void }) {
+export function Viewer({ photos, at: start, name, onClose }: Photos & { onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
   const [at, setAt] = useState(start)
   const url = usePhoto('profile', photos[at])
@@ -140,13 +143,13 @@ function PostCard({ post, owner, me, mine, onView, onChanged, onToast, onError }
     <article className="card post">
       <header>
         <Avatar {...owner} />
-        <div><b>{owner.name}</b><time dateTime={post.created_at}>{longDate(post.created_at)}</time></div>
+        <div><a href={`#u/${owner.id}`}><b>{owner.name}</b></a><time dateTime={post.created_at}>{longDate(post.created_at)}</time></div>
         {mine ? <button className="link" onClick={remove}>Xóa</button> : <button className="link" onClick={() => report.current?.showModal()}>Báo cáo</button>}
       </header>
       {post.body && <p>{post.body}</p>}
       {post.photos.length > 0 && (
         <div className={`grid n${post.photos.length}`}>
-          {post.photos.map((path, i) => <Thumb key={path} path={path} label={`Xem ảnh ${i + 1} của bài đăng`} onClick={() => onView(post.photos, i)} />)}
+          {post.photos.map((path, i) => <Thumb key={path} path={path} label={`Xem ảnh ${i + 1} của bài đăng`} onClick={() => onView(post.photos, i, owner.name)} />)}
         </div>
       )}
       <button className="like" aria-pressed={like.on} aria-label={`Thả tim, ${like.n} lượt`} onClick={toggle}><PlainHeart />{like.n > 0 && like.n}</button>
@@ -162,22 +165,30 @@ function PostCard({ post, owner, me, mine, onView, onChanged, onToast, onError }
   )
 }
 
-function Posts({ owner, me, ...shared }: { owner: Person; me: Person } & Shared) {
+/** Bài của một người, hoặc bảng feed khi không có owner. */
+export function Posts({ owner, me, ...shared }: { owner?: Person; me: Person } & Shared) {
   const { mine, onError } = shared
-  const [posts, setPosts] = useState<Post[]>()
+  const ownerId = owner?.id
+  const [posts, setPosts] = useState<(Post | FeedPost)[]>()
   const [more, setMore] = useState(false)
   const load = useCallback(async (before?: number) => {
-    const { data, error } = await db.rpc('get_posts', { peer: owner.id, before: before ?? null })
+    const { data, error } = ownerId
+      ? await db.rpc('get_posts', { peer: ownerId, before: before ?? null })
+      : await db.rpc('get_feed', { before: before ?? null })
     if (error) return onError(error)
     setMore(data.length === PAGE)
     setPosts((old) => (before ? [...(old ?? []), ...data] : data))
-  }, [owner.id, onError])
+  }, [ownerId, onError])
   useEffect(() => { load() }, [load])
   return (
     <>
       {mine && <Composer me={me} onPosted={load} onToast={shared.onToast} onError={onError} />}
-      {posts?.map((p) => <PostCard key={p.id} post={p} owner={owner} me={me} {...shared} onChanged={() => setPosts(posts.filter((x) => x.id !== p.id))} />)}
-      {posts?.length === 0 && <p className="card small">{mine ? 'Bạn chưa có bài đăng nào. Viết bài đầu tiên ở trên nhé.' : `${owner.name} chưa có bài đăng nào.`}</p>}
+      {posts?.map((p) => {
+        const author = 'author' in p ? { id: p.author, name: p.name, avatar: p.avatar } : owner!
+        return <PostCard key={p.id} post={p} owner={author} me={me} {...shared} mine={author.id === me.id} onChanged={() => setPosts(posts.filter((x) => x.id !== p.id))} />
+      })}
+      {!owner && posts?.length === 0 && <p className="card small"><span>Chưa có bài nào. <a href="#ban-be">Tìm và kết bạn</a> để thấy bài của họ ở đây.</span></p>}
+      {owner && posts?.length === 0 && <p className="card small">{mine ? 'Bạn chưa có bài đăng nào. Viết bài đầu tiên ở trên nhé.' : `${owner.name} chưa có bài đăng nào.`}</p>}
       {more && <button className="secondary" onClick={() => load(posts!.at(-1)!.id)}>Xem bài cũ hơn</button>}
     </>
   )
@@ -252,7 +263,7 @@ function Albums({ owner, mine, onView, onError }: { owner: Person } & Shared) {
         <div className="grid">
           {open.album_photos.map((p, i) => (
             <div key={p.id} className="thumb">
-              <Thumb path={p.path} label={`Xem ảnh ${i + 1}`} onClick={() => onView(paths, i)} />
+              <Thumb path={p.path} label={`Xem ảnh ${i + 1}`} onClick={() => onView(paths, i, owner.name)} />
               {mine && <button className="icon round" aria-label={`Xóa ảnh ${i + 1}`} disabled={busy} onClick={() => removeOne(p)}><Icon name="close" size={18} /></button>}
             </div>
           ))}
@@ -284,7 +295,7 @@ function Albums({ owner, mine, onView, onError }: { owner: Person } & Shared) {
       {posted.length > 0 && (
         <section className="card">
           <h2>Ảnh trong bài đăng</h2>
-          <div className="grid">{posted.map((path, i) => <Thumb key={path} path={path} label={`Xem ảnh ${i + 1}`} onClick={() => onView(posted, i)} />)}</div>
+          <div className="grid">{posted.map((path, i) => <Thumb key={path} path={path} label={`Xem ảnh ${i + 1}`} onClick={() => onView(posted, i, owner.name)} />)}</div>
         </section>
       )}
     </>
@@ -352,13 +363,13 @@ function Info({ p, mine, onSaved, onError }: { p: Profile; mine: boolean; onSave
 
 const tabs = { posts: 'Bài đăng', photos: 'Ảnh', info: 'Giới thiệu' }
 
-export function ProfilePage({ id, me, onMe, onBack, onChat, onToast, onError }: {
-  id: string; me: Person; onMe: (p: Person) => void; onBack: () => void; onChat: (p: Person) => void
+export function ProfilePage({ id, me, friends, onMe, onBack, onChat, onFriends, onToast, onError }: {
+  id: string; me: Person; friends?: Friend[]; onFriends: () => Promise<void>; onMe: (p: Person) => void; onBack: () => void; onChat: (p: Person) => void
 } & Notify) {
   const mine = id === me.id
   const [p, setP] = useState<Profile | null>()
   const [tab, setTab] = useState<keyof typeof tabs>('posts')
-  const [view, setView] = useState<{ photos: string[]; at: number }>()
+  const [view, setView] = useState<Photos>()
   const [settings, setSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const cover = usePhoto('profile', p?.cover ?? '')
@@ -382,7 +393,7 @@ export function ProfilePage({ id, me, onMe, onBack, onChat, onToast, onError }: 
     setBusy(false)
   }
 
-  const shared = { mine, onToast, onError, onView: (photos: string[], at: number) => setView({ photos, at }) }
+  const shared = { mine, onToast, onError, onView: (photos: string[], at: number, name: string) => setView({ photos, at, name }) }
   return (
     <div className="page">
       <header className="top">
@@ -404,7 +415,12 @@ export function ProfilePage({ id, me, onMe, onBack, onChat, onToast, onError }: 
               </div>
               <h1>{p.name}</h1>
               {p.bio && <p>{p.bio}</p>}
-              {!mine && <button className="primary" onClick={() => onChat({ id: p.id, name: p.name, avatar: p.avatar })}>Nhắn tin</button>}
+              {!mine && (
+                <div className="actions">
+                  <button className="primary" onClick={() => onChat({ id: p.id, name: p.name, avatar: p.avatar })}>Nhắn tin</button>
+                  <FriendButtons peer={p} friends={friends} onChanged={onFriends} onError={onError} />
+                </div>
+              )}
               <div className="tabbar">
                 {Object.entries(tabs).map(([key, label]) => <button key={key} aria-pressed={tab === key} onClick={() => setTab(key as typeof tab)}>{label}</button>)}
               </div>
@@ -415,7 +431,7 @@ export function ProfilePage({ id, me, onMe, onBack, onChat, onToast, onError }: 
           </>
         )}
       </main>
-      {view && <Viewer photos={view.photos} start={view.at} name={p!.name} onClose={() => setView(undefined)} />}
+      {view && <Viewer {...view} onClose={() => setView(undefined)} />}
       {settings && <Account me={me} onClose={() => setSettings(false)} />}
     </div>
   )

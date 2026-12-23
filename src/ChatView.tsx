@@ -53,10 +53,10 @@ function Bubble({ m, mine }: { m: Message; mine: boolean }) {
 
 type Props = {
   me: Person; peer: Person; blocked: boolean; incoming?: Message; refresh: number
-  onBack: () => void; onChanged: () => void; onToast: (text: string) => void; onError: (e: unknown) => void
+  onBack: () => void; onChanged: () => void; onBlocked: () => void; onToast: (text: string) => void; onError: (e: unknown) => void
 }
 
-export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChanged, onToast, onError }: Props) {
+export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChanged, onBlocked, onToast, onError }: Props) {
   const [messages, setMessages] = useState<Message[]>()
   const [older, setOlder] = useState(false)
   const [draft, setDraft] = useState('')
@@ -142,6 +142,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
       ? await db.from('blocks').delete().eq('blocked', peer.id)
       : await db.from('blocks').insert({ blocker: me.id, blocked: peer.id })
     if (error) return onError(error)
+    if (!blocked) onBlocked()
     if (!blocked && !messages?.length) onBack()
     onChanged()
   }

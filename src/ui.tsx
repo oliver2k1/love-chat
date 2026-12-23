@@ -25,6 +25,9 @@ export function PlainHeart({ label }: { label?: string }) {
 const icons = {
   back: <path d="m15 5-7 7 7 7" />,
   next: <path d="m9 5 7 7-7 7" />,
+  feed: <path d="M4 5h16v14H4zM8 9h8M8 13h8" />,
+  chat: <path d="M4 5h16v11H11l-5 4v-4H4z" />,
+  friends: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14.5c2 .8 3.5 2.6 3.5 5.5" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   camera: <><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>,
   send: <path d="M12 20V5M5 12l7-7 7 7" />,

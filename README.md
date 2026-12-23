@@ -33,5 +33,6 @@ Trước khi mở cho công chúng ở Việt Nam, hỏi luật sư về Nghị 
 - Mỗi người nhắn tối đa 30 tin một phút và 20 người lạ một ngày.
 - File gửi được: PDF, Word, Excel, PowerPoint, TXT, CSV, tối đa 5 MB. File nén và file chạy được bị từ chối.
 - Trang cá nhân, bài đăng và album: ai đã đăng nhập cũng xem được, trừ khi hai bên chặn nhau. Mỗi người tối đa 300 ảnh và 30 bài một ngày.
+- Kết bạn: feed gồm bài của mình và bạn bè. Kết bạn không đổi quyền xem bài hay nhắn tin. Chặn thì tự hủy kết bạn. Mỗi người gửi tối đa 30 lời mời một ngày.
 - Tên hiển thị không đổi được sau khi đăng ký.
 - Không mã hóa đầu cuối.

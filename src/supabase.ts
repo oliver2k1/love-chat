@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 
 export type Person = { id: string; name: string; avatar: string }
+/** friendship là mã dòng trong bảng friendships. */
+export type Friend = Person & { friendship: number; state: 'friend' | 'incoming' | 'outgoing' }
 export type Kind = 'text' | 'heart' | 'image' | 'sticker' | 'file'
 export type Message = { id: number; sender: string; recipient: string; kind: Kind; body: string; created_at: string }
 /** Tên gốc của file, là phần cuối trong nội dung tin. */
@@ -14,6 +16,8 @@ const known: [string, string][] = [
   ['too_fast', 'Bạn gửi hơi nhanh. Chờ một phút rồi thử lại nhé.'],
   ['too_many_strangers', 'Hôm nay bạn đã nhắn cho 20 người mới. Mai nhắn tiếp nhé.'],
   ['too_many_posts', 'Hôm nay bạn đã đăng 30 bài. Mai đăng tiếp nhé.'],
+  ['too_many_requests', 'Hôm nay bạn đã gửi 30 lời mời kết bạn. Mai gửi tiếp nhé.'],
+  ['friendships_pair', 'Hai bạn đã có lời mời kết bạn rồi.'],
   ['InvalidStateError', 'Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG nhé.'],
   ['row-level security', 'Không thực hiện được. Có thể một bên đã chặn, hoặc bạn đã có đủ 300 ảnh.'],
   ['Invalid login credentials', 'Email hoặc mật khẩu chưa đúng.'],
