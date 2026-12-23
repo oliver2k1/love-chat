@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { db, fileName, when, type Kind, type Message, type Person } from './supabase'
+import { ProfileDialog } from './Profile'
 import { Sticker, stickerNames } from './stickers'
 import { Avatar, Icon, PlainHeart } from './ui'
 
@@ -78,6 +79,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [profile, setProfile] = useState(false)
   const log = useRef<HTMLOListElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -177,8 +179,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
     <section className="chat" aria-label={`Trò chuyện với ${peer.name}`}>
       <header>
         <button className="icon back" aria-label="Quay lại danh sách" onClick={onBack}><Icon name="back" /></button>
-        <Avatar {...peer} />
-        <h2>{peer.name}</h2>
+        <h2><button aria-label={`Xem trang cá nhân của ${peer.name}`} onClick={() => setProfile(true)}><Avatar {...peer} /><span>{peer.name}</span></button></h2>
         <button className="icon" aria-label="Tùy chọn" popoverTarget="chat-menu"><Icon name="more" /></button>
         <div id="chat-menu" className="menu" popover="auto" ref={menu}>
           <button onClick={() => { menu.current?.hidePopover(); report.current?.showModal() }}>Báo cáo</button>
@@ -208,6 +209,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
         </form>
         </>
       )}
+      {profile && <ProfileDialog peer={peer} onClose={() => setProfile(false)} onError={onError} />}
       <dialog ref={report} aria-labelledby="report-title">
         <form onSubmit={sendReport}>
           <h2 id="report-title">Báo cáo {peer.name}</h2>

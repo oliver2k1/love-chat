@@ -80,7 +80,7 @@ export function Home({ me, onRename }: { me: Person; onRename: (p: Person) => vo
           <div>
             <Heart />
             <h1>Love Chat</h1>
-            <button onClick={() => setAccount(true)}>Tài khoản</button>
+            <button onClick={() => setAccount(true)}>Cá nhân</button>
           </div>
           <input type="search" aria-label="Tìm người theo tên" placeholder="Tìm người theo tên" value={query} onChange={(e) => setQuery(e.target.value)} />
         </header>
