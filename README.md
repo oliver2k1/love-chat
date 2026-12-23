@@ -21,7 +21,7 @@ npm run build
 2. Trong Supabase, mục Authentication: đặt Site URL là địa chỉ web, và mật khẩu tối thiểu 8 ký tự.
 3. Cài dịch vụ gửi thư riêng (SMTP) trong Authentication. Thư có sẵn của Supabase không gửi được cho người ngoài nhóm quản trị, nên thiếu bước này thì người lạ không xác nhận được email và không lấy lại được mật khẩu.
 4. Đưa repo lên Vercel, điền các biến trong `.env.example`.
-5. Điền email liên hệ vào `public/quyen-rieng-tu.html`, chỗ `[EMAIL LIÊN HỆ]`.
+5. Email liên hệ nằm ở cuối `public/quyen-rieng-tu.html`, đổi ở đó khi cần.
 6. Nếu muốn đăng nhập Google: bật trong Supabase, rồi đặt `VITE_GOOGLE_LOGIN=1`.
 
 Trước khi mở cho công chúng ở Việt Nam, hỏi luật sư về Nghị định 147/2024/NĐ-CP: thủ tục thông báo hoặc cấp phép mạng xã hội, và xác thực số điện thoại người dùng. App chưa có xác thực số điện thoại.
