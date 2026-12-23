@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { db, fileName, when, type Kind, type Message, type Person } from './supabase'
-import { ProfileDialog } from './Profile'
+import { shrink, usePhoto } from './media'
 import { Sticker, stickerNames } from './stickers'
 import { Avatar, Icon, PlainHeart } from './ui'
 
@@ -17,25 +17,8 @@ const fileTypes: Record<string, string> = {
 }
 const accept = ['image/*', ...Object.keys(fileTypes).map((x) => `.${x}`)].join()
 
-/** Thu nhỏ ảnh trước khi gửi. Việc vẽ lại cũng bỏ luôn vị trí chụp lưu trong ảnh. */
-async function shrink(file: File) {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#fff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('image'))), 'image/jpeg', 0.85))
-}
-
 function Photo({ path }: { path: string }) {
-  const [url, setUrl] = useState('')
-  useEffect(() => {
-    db.storage.from('photos').createSignedUrl(path, 3600).then(({ data }) => setUrl(data?.signedUrl ?? ''))
-  }, [path])
+  const url = usePhoto('photos', path)
   return <a className="photo" href={url || undefined} target="_blank" rel="noreferrer">{url && <img src={url} alt="Ảnh trong cuộc trò chuyện" width="240" height="240" />}</a>
 }
 
@@ -79,7 +62,6 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(false)
-  const [profile, setProfile] = useState(false)
   const log = useRef<HTMLOListElement>(null)
   const file = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -149,8 +131,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
       const name = `${picked.name.slice(0, -ext.length - 1).replace(/[/\p{Cc}]/gu, ' ').slice(0, 150) || 'file'}.${ext}`
       if (!(await (image ? send('image', path) : send('file', `${path}/${name}`)))) await db.storage.from('photos').remove([path])
     } catch (e) {
-      if ((e as Error).name === 'InvalidStateError') onToast('Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG nhé.')
-      else onError(e)
+      onError(e)
     }
     setBusy(false)
   }
@@ -179,7 +160,7 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
     <section className="chat" aria-label={`Trò chuyện với ${peer.name}`}>
       <header>
         <button className="icon back" aria-label="Quay lại danh sách" onClick={onBack}><Icon name="back" /></button>
-        <h2><button aria-label={`Xem trang cá nhân của ${peer.name}`} onClick={() => setProfile(true)}><Avatar {...peer} /><span>{peer.name}</span></button></h2>
+        <h2><button aria-label={`Xem trang cá nhân của ${peer.name}`} onClick={() => { location.hash = `u/${peer.id}` }}><Avatar {...peer} /><span>{peer.name}</span></button></h2>
         <button className="icon" aria-label="Tùy chọn" popoverTarget="chat-menu"><Icon name="more" /></button>
         <div id="chat-menu" className="menu" popover="auto" ref={menu}>
           <button onClick={() => { menu.current?.hidePopover(); report.current?.showModal() }}>Báo cáo</button>
@@ -209,7 +190,6 @@ export function ChatView({ me, peer, blocked, incoming, refresh, onBack, onChang
         </form>
         </>
       )}
-      {profile && <ProfileDialog peer={peer} onClose={() => setProfile(false)} onError={onError} />}
       <dialog ref={report} aria-labelledby="report-title">
         <form onSubmit={sendReport}>
           <h2 id="report-title">Báo cáo {peer.name}</h2>

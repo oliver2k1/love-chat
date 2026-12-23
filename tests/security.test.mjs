@@ -95,6 +95,49 @@ test('trang cá nhân: chỉ tự sửa của mình, người khác xem được
   denied(await anon.rpc('get_profile', { peer: a.id }), /permission denied/)
 })
 
+const pic = (x) => `${x.id}/${crypto.randomUUID()}.jpg`
+const upload = (x, path, blob = jpg) => x.db.storage.from('profile').upload(path, blob)
+
+test('không đổi được tên sau khi đăng ký', async () => {
+  denied(await a.db.from('profiles').update({ name: 'Tên Mới' }).eq('id', a.id), /permission denied/)
+})
+
+test('bài đăng: người đã đăng nhập xem và thả tim được, chỉ chủ bài đăng và xóa', async () => {
+  const path = pic(a)
+  ok(await upload(a, path))
+  ok(await a.db.from('posts').insert({ author: a.id, body: 'Bài đầu tiên', photos: [path] }))
+  const [post] = (await c.db.rpc('get_posts', { peer: a.id })).data
+  assert.equal(post.body, 'Bài đầu tiên')
+  ok(await c.db.storage.from('profile').download(path))
+  ok(await c.db.from('post_likes').insert({ post: post.id }))
+  assert.ok((await c.db.from('post_likes').insert({ post: post.id })).error)
+  const seen = async (x) => (await x.db.rpc('get_posts', { peer: a.id })).data[0]
+  assert.deepEqual([(await seen(a)).likes, (await seen(a)).liked, (await seen(c)).liked], [1, false, true])
+  denied(await c.db.from('posts').insert({ author: a.id, body: 'giả' }), rls)
+  denied(await c.db.from('posts').insert({ author: c.id, body: 'x', photos: [path] }), /check constraint/)
+  denied(await a.db.from('posts').insert({ author: a.id }), /check constraint/)
+  assert.equal((await c.db.from('posts').delete().eq('id', post.id).select()).data.length, 0)
+  await c.db.storage.from('profile').remove([path])
+  ok(await a.db.storage.from('profile').download(path))
+  ok(await c.db.from('reports').insert({ reporter: c.id, reported: a.id, post: post.id, reason: 'thử' }))
+  const anon = createClient(url, key, { auth: { persistSession: false } })
+  denied(await anon.from('posts').select(), /permission denied/)
+})
+
+test('album và kho ảnh trang cá nhân: chỉ chủ thêm được', async () => {
+  const path = pic(a)
+  assert.ok((await upload(c, path)).error)
+  assert.ok((await upload(a, `${a.id}/x.html`, new Blob(['<p>'], { type: 'text/html' }))).error)
+  ok(await upload(a, path))
+  const album = (await a.db.from('albums').insert({ name: 'Đà Lạt' }).select().single()).data
+  ok(await a.db.from('album_photos').insert({ album: album.id, path }))
+  assert.equal((await c.db.from('albums').select('name, album_photos(path)').eq('owner', a.id)).data[0].album_photos.length, 1)
+  denied(await c.db.from('album_photos').insert({ album: album.id, path: pic(c) }), /foreign key/)
+  denied(await a.db.from('profiles').update({ avatar: pic(c) }).eq('id', a.id), /check constraint/)
+  ok(await a.db.from('profiles').update({ avatar: path }).eq('id', a.id))
+  assert.equal((await c.db.rpc('search_people', { q: 'dang khoa' })).data.find((p) => p.id === a.id).avatar, path)
+})
+
 test('chặn thì cả hai bên không nhắn, không tìm thấy nhau', async () => {
   ok(await b.db.from('blocks').insert({ blocker: b.id, blocked: a.id }))
   denied(await send(a, b), rls)
@@ -103,6 +146,11 @@ test('chặn thì cả hai bên không nhắn, không tìm thấy nhau', async (
   assert.equal((await a.db.rpc('search_people', { q: 'bình' })).data.some((p) => p.id === b.id), false)
   assert.equal((await a.db.from('blocks').select()).data.length, 0)
   assert.equal((await a.db.rpc('get_profile', { peer: b.id })).data.length, 0)
+  assert.equal((await b.db.rpc('get_posts', { peer: a.id })).data.length, 0)
+  assert.equal((await b.db.from('albums').select().eq('owner', a.id)).data.length, 0)
+  const { avatar } = (await a.db.rpc('get_profile', { peer: a.id })).data[0]
+  ok(await c.db.storage.from('profile').download(avatar))
+  assert.ok((await b.db.storage.from('profile').download(avatar)).error)
 })
 
 test('nhắn quá nhanh bị dừng', async () => {
