@@ -1,4 +1,4 @@
-// Cấp quyền tạm thời dùng trạm chuyển tiếp cuộc gọi (Cloudflare TURN). Supabase đã kiểm tra đăng nhập trước khi vào đây.
+// Cấp quyền tạm thời dùng trạm chuyển tiếp cuộc gọi (Cloudflare TURN).
 const headers = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -7,6 +7,11 @@ const headers = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers })
+  // Tự kiểm tra đăng nhập: cổng Supabase cho qua cả yêu cầu chỉ có khóa công khai.
+  const user = await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, {
+    headers: { Authorization: req.headers.get('Authorization') ?? '', apikey: Deno.env.get('SUPABASE_ANON_KEY')! },
+  })
+  if (!user.ok) return new Response(JSON.stringify({ error: 'not_signed_in' }), { status: 401, headers })
   const res = await fetch(
     `https://rtc.live.cloudflare.com/v1/turn/keys/${Deno.env.get('TURN_KEY_ID')}/credentials/generate-ice-servers`,
     {
